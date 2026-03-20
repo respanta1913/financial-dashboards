@@ -1,0 +1,789 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.w{font-family:sans-serif;padding-bottom:2rem}
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:7px 13px;border:0.5px solid #aaa;border-radius:8px;font-size:12px;cursor:pointer;background:transparent;color:#666;transition:all .15s}
+.tab.on{background:#222;color:#fff;border-color:#222}
+.sec{display:none}.sec.on{display:block}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.mc{background:#f5f5f3;border-radius:8px;padding:11px 13px}
+.ml{font-size:10px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+.mv{font-size:19px;font-weight:600;color:#111;line-height:1.2}
+.ms{font-size:10px;color:#aaa;margin-top:2px}
+.g{color:#27500A}.r{color:#A32D2D}.a{color:#633806}
+.card{background:#fff;border:0.5px solid #ddd;border-radius:12px;padding:15px 17px;margin-bottom:13px}
+.ct{font-size:13px;font-weight:600;color:#111;margin-bottom:3px}
+.cd{font-size:11px;color:#777;margin-bottom:11px;line-height:1.55}
+.cw{position:relative;width:100%}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.r2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-size:10px;color:#888;padding:5px 6px;border-bottom:0.5px solid #eee;text-transform:uppercase}
+td{padding:6px 6px;border-bottom:0.5px solid #eee;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.bx{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
+.bxg{background:#EAF3DE;color:#27500A}.bxa{background:#FAEEDA;color:#633806}
+.bxr{background:#FCEBEB;color:#A32D2D}.bxb{background:#E6F1FB;color:#0C447C}
+.lgnd{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px;font-size:10px;color:#666}
+.lgnd span{display:flex;align-items:center;gap:3px}
+.ld{width:8px;height:8px;border-radius:2px;display:inline-block}
+.nb{background:#E6F1FB;border-radius:8px;padding:10px 13px;font-size:11px;color:#0C447C;margin-bottom:12px;line-height:1.6}
+.ng{background:#EAF3DE;border-radius:8px;padding:10px 13px;font-size:11px;color:#27500A;margin-bottom:12px;line-height:1.6}
+.na{background:#FAEEDA;border-radius:8px;padding:10px 13px;font-size:11px;color:#633806;margin-bottom:12px;line-height:1.6}
+.sl{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.sl label{min-width:170px;font-size:11px;color:#666}
+.sl input{flex:1}
+.sv{min-width:70px;text-align:right;font-size:12px;font-weight:600;color:#111}
+.rb{background:#f5f5f3;border-radius:8px;padding:14px 16px;margin-top:12px}
+.rt{font-size:14px;font-weight:600;color:#111;margin-bottom:8px}
+.pbar{height:8px;border-radius:4px;background:#ddd;margin:6px 0 4px;overflow:hidden}
+.pfill{height:100%;border-radius:4px;transition:width .4s}
+.psrch{width:100%;padding:7px 10px;font-size:12px;margin-bottom:9px;border-radius:8px;border:0.5px solid #ccc;background:#f9f9f7;color:#111}
+.bsr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid #eee;font-size:12px}
+.bsr.i{padding-left:14px;color:#666;font-size:11px}
+.bsr.ii{padding-left:26px;color:#aaa;font-size:11px}
+.bsr.tot{font-weight:600;background:#f5f5f3;padding:5px 4px;border-radius:4px;margin:2px 0}
+.bsr.grd{font-weight:600;font-size:13px;border-top:1.5px solid #999;padding-top:8px;margin-top:4px}
+</style>
+
+<div class="w">
+<div class="tabs" id="tabbar"></div>
+<div id="tab-overview" class="sec"></div>
+<div id="tab-balance" class="sec"></div>
+<div id="tab-monthly" class="sec"></div>
+<div id="tab-projects" class="sec"></div>
+<div id="tab-customers" class="sec"></div>
+<div id="tab-costs" class="sec"></div>
+<div id="tab-pm" class="sec"></div>
+<div id="tab-goal" class="sec"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const TABS=[['overview','Overview'],['balance','Balance Sheet'],['monthly','Monthly P&L'],['projects','Projects'],['customers','Customers'],['costs','Expenses'],['pm','Hire a PM?'],['goal','$250k Goal']];
+const CH={};
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const REV=[421233,230031,421608,292644,319219,409847,390362,317604,521993,383077,486972,405301];
+const COGS=[237227,265030,268724,318353,232539,339260,317843,330640,379747,420918,374182,405583];
+const EXP=[44223,30318,38938,36681,33465,34817,45473,34809,39609,40510,38625,43482];
+const NET=[139632,-65390,113382,-62432,53217,35770,27046,-47844,102653,-78351,74166,-43765];
+const GP=REV.map((r,i)=>r-COGS[i]);
+
+const PROJS=[
+  {p:'153 N Mayflower Ave',c:'Chris Bigley & Sarah Cain',inc:655224,cost:341642,profit:313582,margin:.479},
+  {p:'3034 Glen Ave',c:'Suzanne & Buck Down',inc:322000,cost:167729,profit:154271,margin:.479},
+  {p:'2815 Willowhaven Dr',c:'Randy & Sue Pietrafeso',inc:216315,cost:76808,profit:139507,margin:.645},
+  {p:'550 Bradford St',c:'Won and Anna Ng',inc:245500,cost:135780,profit:109720,margin:.447},
+  {p:'469 E Ladera St (House Remodel)',c:'Amelia Chapman & Terry McGlynn',inc:399796,cost:293085,profit:106711,margin:.267},
+  {p:'2600 Altadena Dr.- Eaton Canyon',c:'Tongva Taraxat (TTPC)',inc:150176,cost:53692,profit:96484,margin:.642},
+  {p:'2420 Ganesha Ave',c:'Katie Soter',inc:153453,cost:69340,profit:84113,margin:.548},
+  {p:'1635 Oak St',c:'Irene Oh',inc:161314,cost:80167,profit:81147,margin:.503},
+  {p:'1705 Sierra Madre Villa Ave',c:'Alison Laster',inc:156646,cost:90515,profit:66131,margin:.422},
+  {p:'4121 Sea View (Phase 2)',c:'Katelyn Doyle & Chris Baio',inc:96315,cost:34225,profit:62090,margin:.645},
+  {p:'425 Scott Pl Back Patio',c:'David and Cheryl Brickey',inc:66500,cost:4730,profit:61770,margin:.929},
+  {p:'1029 Flintridge',c:'Lugosi Family',inc:83362,cost:27260,profit:56102,margin:.673},
+  {p:'537 N Mission Dr',c:'Nick Loring',inc:91183,cost:45068,profit:46115,margin:.506},
+  {p:'543 Dobbins Dr',c:'Dennis and Larissa Althouse',inc:101020,cost:56772,profit:44248,margin:.438},
+  {p:'2610 Deodar Circle',c:'Jennifer/Chris Halstead',inc:41463,cost:0,profit:41463,margin:1},
+  {p:'968 S Orange Grove Blvd',c:'Neil Davidson',inc:43425,cost:6500,profit:36925,margin:.850},
+  {p:'1923 Jefferson-Kitchen',c:'Cindy and Oscar Galindo',inc:58000,cost:24534,profit:33466,margin:.577},
+  {p:'1509 Scenic Dr- Camille Bedroom',c:'Matt Kenyon',inc:52776,cost:21097,profit:31680,margin:.600},
+  {p:'3733 Clayton Ave (2)',c:'Neil Davidson',inc:57412,cost:29891,profit:27521,margin:.479},
+  {p:'1085 Valley View (Phase 2)',c:'Kevin and Shannon Lewis',inc:27371,cost:8142,profit:19229,margin:.703},
+  {p:'260 Orange Grove',c:'Carson & Kendall Hickman',inc:62348,cost:40088,profit:22259,margin:.357},
+  {p:'1225 E Orange Grove- Guest Bath',c:'Marsha Ing',inc:41095,cost:20099,profit:20996,margin:.511},
+  {p:'1785 La Paz Rd',c:'Justin and Marie Cantor',inc:66613,cost:47225,profit:19388,margin:.291},
+  {p:'1836 La Paz Rd',c:'Heather and Justin Langley',inc:18825,cost:2075,profit:16750,margin:.890},
+  {p:'1836 La Paz Rd Basement',c:'Heather and Justin Langley',inc:15605,cost:436,profit:15169,margin:.972},
+  {p:'2033 El Molino Ave',c:'Ryan Beshara',inc:22261,cost:9303,profit:12958,margin:.582},
+  {p:'834 N Holliston- Bath',c:'Celeste and Wes Coller',inc:31223,cost:18696,profit:12527,margin:.401},
+  {p:'200 Coburn Ave',c:'Bros. Hageman, Inc.',inc:63087,cost:51066,profit:12022,margin:.191},
+  {p:'2252 Panorama Terrace',c:'Irene Oh',inc:24785,cost:12771,profit:12014,margin:.485},
+  {p:'2323 Pinecrest Dr Back House',c:'Ann Mitchell',inc:15842,cost:2532,profit:13310,margin:.840},
+  {p:'574 La Loma- Bath & Sunroom',c:'Frances Teng',inc:65552,cost:35787,profit:29765,margin:.454},
+  {p:'2075 Glen Ave',c:'Chris and Heidi Higgins',inc:39079,cost:14640,profit:24439,margin:.625},
+  {p:'985 S Oakland Ave',c:'Ann and Steven Sunshine',inc:38695,cost:21325,profit:17370,margin:.449},
+  {p:'469 E Ladera St.- House Addition',c:'Amelia Chapman & Terry McGlynn',inc:0,cost:79107,profit:-79107,margin:null},
+  {p:'Mayflower-House Addition',c:'Chris Bigley & Sarah Cain',inc:0,cost:58863,profit:-58863,margin:null},
+  {p:'Downstairs Remodel (WH Phase3)',c:'Randy & Sue Pietrafeso',inc:0,cost:56954,profit:-56954,margin:null},
+  {p:'2420 Ganesha Ave.-House Remodel',c:'Katie Soter',inc:0,cost:41522,profit:-41522,margin:null},
+  {p:'3455 Waverly Dr',c:'Blue Jay Trust',inc:0,cost:28257,profit:-28257,margin:null},
+  {p:'New Garage',c:'Chris Bigley & Sarah Cain',inc:0,cost:26522,profit:-26522,margin:null},
+  {p:'355 N Mission Dr- Kitchen',c:'Lee & Erin Aumrin',inc:0,cost:25969,profit:-25969,margin:null},
+  {p:'425 Scott Pl',c:'David and Cheryl Brickey',inc:37375,cost:63682,profit:-26307,margin:-.704},
+  {p:'471 Maylin St- Kitchen',c:'Josh & Nancy Leichter',inc:42450,cost:62333,profit:-19883,margin:-.468},
+  {p:'2234 Loma Vista St',c:'Matt Covey',inc:92100,cost:108725,profit:-16625,margin:-.181},
+  {p:'1288 Oxford',c:'Sara and Luke Pawlach Williams',inc:11250,cost:25160,profit:-13910,margin:-1.24},
+  {p:'976 Chester- Fence & Carport',c:'Thom and Cynthia Lake',inc:0,cost:12374,profit:-12374,margin:null},
+  {p:'1509 Scenic Dr- New Bath',c:'Matt Kenyon',inc:0,cost:10096,profit:-10096,margin:null},
+  {p:'1809 La Paz',c:'Nancy Eliott',inc:9510,cost:18383,profit:-8873,margin:-.933},
+  {p:'1204 Homewood Ln',c:'Mervin And Edith Lei',inc:51686,cost:59157,profit:-7471,margin:-.145},
+  {p:'543 Dobbins- Kitchen Remodel',c:'Dennis and Larissa Althouse',inc:0,cost:7010,profit:-7010,margin:null},
+  {p:'983 Athens- Bath Remodel',c:'Henry Furman & Alexis Copithorne',inc:0,cost:6220,profit:-6220,margin:null},
+  {p:'750 Chester',c:'James Cole & Peter Barth',inc:0,cost:5760,profit:-5760,margin:null},
+  {p:'306 Altadena Dr',c:'Blake Heal',inc:100000,cost:104814,profit:-4814,margin:-.048},
+  {p:'1866 Calaveras- Bath',c:'1866 Calaveras',inc:0,cost:2047,profit:-2047,margin:null},
+  {p:'2420 Ganesha Ave - Front House',c:'Katie Soter',inc:82325,cost:84862,profit:-2537,margin:-.031},
+  {p:'1509 Scenic- Camille Entry',c:'Matt Kenyon',inc:0,cost:2204,profit:-2204,margin:null},
+  {p:'1711 Laurel St. ADU',c:'Robert Lemoine',inc:28000,cost:29891,profit:-1891,margin:-.068},
+  {p:'260 N. Orange Grove- Kitchen',c:'Carson & Kendall Hickman',inc:0,cost:1978,profit:-1978,margin:null},
+  {p:'1234 Wellington Avenue',c:'Ashley and Andrus Peat',inc:9000,cost:10554,profit:-1554,margin:-.173},
+  {p:'La Paz- Fence Rebuild',c:'Nancy Eliott',inc:0,cost:3836,profit:-3836,margin:null},
+  {p:'1374 Hull Ln',c:'Beam Customer',inc:0,cost:3500,profit:-3500,margin:null},
+  {p:'Misc.',c:'Miscellaneous',inc:0,cost:3537,profit:-3537,margin:null},
+  {p:'2323 Pinecrest Dr Electrical',c:'Ann Mitchell',inc:17603,cost:11472,profit:6131,margin:.348},
+  {p:'1190 Madia St',c:'Maureen and Grant Gelberg',inc:18580,cost:10250,profit:8330,margin:.448},
+  {p:'2426 E Balsam Dr',c:'Ashley and Andrus Peat',inc:11000,cost:0,profit:11000,margin:1},
+  {p:'814 N Wilson Ave',c:'Margot Landen',inc:17130,cost:0,profit:17130,margin:1},
+  {p:'2833 Shadowlawn',c:'Sohrab Noshirvani',inc:10998,cost:0,profit:10998,margin:1},
+  {p:'Los Robles - 1978 N Los Robles',c:'Nancy Eliott',inc:7170,cost:0,profit:7170,margin:1},
+  {p:'759 Mariposa St',c:'Dan and Shannon Goods',inc:33425,cost:24115,profit:9310,margin:.279},
+  {p:'4121 Sea View Ave.- Phase 1',c:'Katelyn Doyle & Chris Baio',inc:96836,cost:93098,profit:3738,margin:.039},
+  {p:'1225 Orange Grove Bedroom Wall',c:'Marsha Ing',inc:9890,cost:2400,profit:7490,margin:.757},
+  {p:'2478 E Mountain Primary Bath',c:'Brandon Nahigian',inc:5802,cost:100,profit:5702,margin:.983},
+  {p:'1817 Bushnell Avenue',c:'Ellen Dougherty',inc:4975,cost:75,profit:4900,margin:.985},
+  {p:'425 Scott Place - Back Patio',c:'David and Cheryl Brickey',inc:25000,cost:20000,profit:5000,margin:.200},
+  {p:'1923 Jefferson Dr-Design',c:'Cynthia and Oscar Galindo',inc:2650,cost:0,profit:2650,margin:1},
+  {p:'1628 Bushnell Avenue',c:'Jones Family',inc:4755,cost:0,profit:4755,margin:1},
+  {p:'1012 Glen Oaks',c:'Glen Oaks',inc:2075,cost:0,profit:2075,margin:1},
+  {p:'1392 Hull Ln',c:'John Leflang',inc:2975,cost:0,profit:2975,margin:1},
+  {p:'4626 Marwood Dr Front Porch',c:'Andy and Cynthia McTernan',inc:2420,cost:1500,profit:920,margin:.380},
+  {p:'1505 E. Howard St.- Cafeteria',c:'EF International Academy',inc:4325,cost:1800,profit:2525,margin:.584},
+  {p:'1128 Oakwood Stucco Repair',c:'Marjorie Cain',inc:2780,cost:1800,profit:980,margin:.353},
+  {p:'525 Arlington Rd',c:'PforzlesChi Design LLC',inc:1150,cost:0,profit:1150,margin:1},
+  {p:'2478 Mountain Guest Bath',c:'Brandon Nahigian',inc:2070,cost:0,profit:2070,margin:1},
+  {p:'1587 Oxford',c:'1587 N. Oxford',inc:0,cost:960,profit:-960,margin:null},
+  {p:'470 Foothill Ave',c:'Barabara Ehlrich',inc:0,cost:1500,profit:-1500,margin:null},
+  {p:'3433 Monterosa Dr',c:'Mike Roberts',inc:0,cost:199,profit:-199,margin:null},
+  {p:'56 Ontare',c:'Mary & Paul Bigley',inc:0,cost:9,profit:-9,margin:null},
+];
+
+const CUSTS=[
+  {c:'Chris Bigley & Sarah Cain',inc:655224,profit:228196},
+  {c:'3034 Glen Ave (Buck Down)',inc:322000,profit:154271},
+  {c:'Won & Anna Ng',inc:245500,profit:109720},
+  {c:'Tongva Taraxat (TTPC)',inc:150176,profit:96484},
+  {c:'Irene Oh',inc:186099,profit:93161},
+  {c:'Randy & Sue Pietrafeso',inc:216315,profit:82553},
+  {c:'Katie Soter',inc:260456,profit:56800},
+  {c:'Katelyn Doyle & Baio',inc:193151,profit:65827},
+  {c:'Alison Laster',inc:156646,profit:66131},
+  {c:'Neil Davidson',inc:100837,profit:64446},
+  {c:'Amelia Chapman (McGlynn)',inc:399796,profit:27604},
+  {c:'Dennis & Althouse',inc:101020,profit:37238},
+];
+
+function fK(n){
+  if(n===null||n===undefined)return'—';
+  const a=Math.abs(Math.round(n));
+  let s=a>=1000000?'$'+(a/1000000).toFixed(2)+'M':a>=1000?'$'+Math.round(a/1000)+'k':'$'+a;
+  return n<0?'('+s+')':s;
+}
+function dc(id){if(CH[id]){CH[id].destroy();delete CH[id]}}
+
+function mk(label,val,cls,sub){
+  return`<div class="mc"><div class="ml">${label}</div><div class="mv ${cls||''}">${val}</div>${sub?'<div class="ms">'+sub+'</div>':''}</div>`;
+}
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  document.getElementById('btn-'+id).classList.add('on');
+  setTimeout(()=>render(id),80);
+}
+
+function buildTabs(){
+  const bar=document.getElementById('tabbar');
+  TABS.forEach(([id,label])=>{
+    const b=document.createElement('button');
+    b.className='tab';b.id='btn-'+id;b.textContent=label;
+    b.onclick=()=>showTab(id);
+    bar.appendChild(b);
+  });
+}
+
+function render(id){
+  if(id==='overview')renderOV();
+  else if(id==='balance')renderBS();
+  else if(id==='monthly')renderMO();
+  else if(id==='projects')renderPJ();
+  else if(id==='customers')renderCU();
+  else if(id==='costs')renderEX();
+  else if(id==='pm')renderPM();
+  else if(id==='goal')renderGoal();
+}
+
+/* ══════ BUILD HTML HELPERS ══════ */
+function setHTML(id,html){document.getElementById(id).innerHTML=html}
+
+function chartDiv(canvasId,h){return`<div class="cw" style="height:${h}px"><canvas id="${canvasId}"></canvas></div>`}
+
+/* ══════ OVERVIEW ══════ */
+function renderOV(){
+  const el=document.getElementById('tab-overview');
+  el.innerHTML=`
+  <div class="nb"><strong>Your complete 2025 financial picture.</strong> Revenue, profit, balance sheet health, and key ratios all in one view. Use the tabs above to explore each area in detail.</div>
+  <div class="mg">
+    ${mk('Total revenue','$4.60M','g','87 projects')}
+    ${mk('Total COGS','$3.89M','r','Direct job costs')}
+    ${mk('Gross profit','$710k','g','15.4% margin')}
+    ${mk('Overhead','$461k','r','10% of revenue')}
+    ${mk('Net income','$248k','g','5.4% net margin')}
+    ${mk('Total assets','$293.9k','','Balance sheet')}
+    ${mk('Total liabilities','$48.2k','a','Very low debt')}
+    ${mk('Owner equity','$245.7k','g','Net worth')}
+  </div>
+  <div class="card">
+    <div class="ct">Where every dollar goes — from $4.60M revenue to $248k net income</div>
+    <div class="cd">Follow the money left to right. Each bar is one step. The green bar at the end is the owner's take-home profit.</div>
+    ${chartDiv('ov-wf',190)}
+  </div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Revenue breakdown — what was billed for</div>
+      <div class="cd">70% of revenue is subcontracted labor billing. High sub billings also mean high sub costs — the main reason P&L margin is 15.4%.</div>
+      ${chartDiv('ov-rpie',210)}
+    </div>
+    <div class="card">
+      <div class="ct">Assets vs Liabilities vs Equity</div>
+      <div class="cd">Only $48k in liabilities against $294k in assets. The business is 83.6% equity-funded — excellent financial health.</div>
+      ${chartDiv('ov-bspie',210)}
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">CPA key metrics — 2025 actual vs industry benchmarks</div>
+    <div class="cd">Green = on target. Amber = slightly below. Red = needs attention. Gross margin and profitable project rate are the two biggest opportunities.</div>
+    <table>
+      <thead><tr><th style="width:38%">Metric</th><th style="text-align:right;width:17%">2025 actual</th><th style="text-align:right;width:17%">Benchmark</th><th>Status</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>Gross margin (P&L basis)</td><td style="text-align:right">15.4%</td><td style="text-align:right">20–25%</td><td><span class="bx bxr">Below</span></td><td><span class="bx bxr">High</span></td></tr>
+        <tr><td>Gross margin (job costing)</td><td style="text-align:right">33.4%</td><td style="text-align:right">25–35%</td><td><span class="bx bxg">Good</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>Net profit margin</td><td style="text-align:right">5.4%</td><td style="text-align:right">5–8%</td><td><span class="bx bxa">Low end</span></td><td><span class="bx bxa">Watch</span></td></tr>
+        <tr><td>Current ratio (liquidity)</td><td style="text-align:right">9.66x</td><td style="text-align:right">&gt;1.5x</td><td><span class="bx bxg">Excellent</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>Debt-to-equity ratio</td><td style="text-align:right">0.20x</td><td style="text-align:right">&lt;1.0x</td><td><span class="bx bxg">Very low</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>Profitable project rate</td><td style="text-align:right">58.6%</td><td style="text-align:right">70–80%</td><td><span class="bx bxr">Below</span></td><td><span class="bx bxr">High</span></td></tr>
+        <tr><td>Return on equity (ROE)</td><td style="text-align:right">101%</td><td style="text-align:right">15–25%</td><td><span class="bx bxg">Excellent</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>Return on assets (ROA)</td><td style="text-align:right">84.4%</td><td style="text-align:right">5–10%</td><td><span class="bx bxg">Excellent</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>A/R as % of revenue</td><td style="text-align:right">2.2%</td><td style="text-align:right">&lt;10%</td><td><span class="bx bxg">Low — good</span></td><td><span class="bx bxg">OK</span></td></tr>
+        <tr><td>Sub cost % of COGS</td><td style="text-align:right">58.4%</td><td style="text-align:right">40–55%</td><td><span class="bx bxa">Watch</span></td><td><span class="bx bxa">Watch</span></td></tr>
+      </tbody>
+    </table>
+  </div>`;
+
+  dc('ov-wf');
+  CH['ov-wf']=new Chart(document.getElementById('ov-wf'),{type:'bar',
+    data:{labels:['Revenue\n$4.60M','− COGS\n$3.89M','= Gross Profit\n$710k','− Overhead\n$461k','= Net Income\n$248k'],
+      datasets:[{data:[4599893,3890047,709846,460950,248084],backgroundColor:['#85B7EB','#F09595','#9FE1CB','#FAC775','#1D9E75'],borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  dc('ov-rpie');
+  CH['ov-rpie']=new Chart(document.getElementById('ov-rpie'),{type:'doughnut',
+    data:{labels:['Sub labor 70%','Materials 15%','Mgmt fee 12%','Permits 1%','Other 2%'],
+      datasets:[{data:[3226548,709276,565857,53266,44745],backgroundColor:['#378ADD','#85B7EB','#B5D4F4','#AFA9EC','#D3D1C7'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+fK(c.raw)}}}}
+  });
+  dc('ov-bspie');
+  CH['ov-bspie']=new Chart(document.getElementById('ov-bspie'),{type:'doughnut',
+    data:{labels:['Cash $53.6k','A/R $100.2k','Shareholder loan $82.6k','Vehicles $56.4k','Credit cards $24.3k','Vehicle loan $23.7k','Equity $245.7k'],
+      datasets:[{data:[53551,100247,82565,56410,24311,23656,245690],backgroundColor:['#1D9E75','#378ADD','#EF9F27','#B4B2A9','#F09595','#FAC775','#9FE1CB'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+fK(c.raw)}}}}
+  });
+}
+
+/* ══════ BALANCE SHEET ══════ */
+function renderBS(){
+  const el=document.getElementById('tab-balance');
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> A snapshot of everything the company owns (assets), owes (liabilities), and what belongs to the owners (equity) — as of December 31, 2025. The two sides always balance.</div>
+  <div class="mg">
+    ${mk('Total assets','$293.9k','g','What company owns')}
+    ${mk('Cash in bank','$53.6k','g','Available now')}
+    ${mk('Accounts receivable','$100.2k','a','Owed by clients')}
+    ${mk('Shareholder loan','$82.6k','a','Review with CPA')}
+    ${mk('Total liabilities','$48.2k','r','What company owes')}
+    ${mk('Credit card balances','$24.3k','a','Pay down fast')}
+    ${mk('Vehicle loan','$23.7k','','Long-term debt')}
+    ${mk('Owner equity','$245.7k','g','Net worth in biz')}
+  </div>
+  <div class="na"><strong>Action item — Loans to Shareholders: $82,565.</strong> This is the largest single asset on your balance sheet. The IRS scrutinizes shareholder loans in small businesses. Make sure it is documented with a promissory note and interest rate. Ask your CPA whether it should be reclassified as a distribution — incorrect treatment can cause tax issues.</div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Balance sheet overview — assets vs liabilities + equity</div>
+      <div class="cd">Blue = assets (what you own). Red/amber = liabilities (what you owe). Green = equity (what belongs to owners). The total of liabilities + equity always equals total assets.</div>
+      ${chartDiv('bs-bar',230)}
+    </div>
+    <div class="card">
+      <div class="ct">Asset composition — where the $293.9k lives</div>
+      <div class="cd">A/R ($100k) and the shareholder loan ($83k) make up 62% of total assets — neither is liquid cash. The $53.6k in the bank is the truly available amount.</div>
+      ${chartDiv('bs-apie',230)}
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">6 key balance sheet ratios — CPA health check</div>
+    <div class="cd">All six ratios are strong. The business is well-capitalized with very low debt. The main watch item is ensuring the $100k in A/R is collected promptly.</div>
+    <table>
+      <thead><tr><th style="width:26%">Ratio</th><th style="text-align:right;width:12%">Value</th><th style="width:42%">Plain English meaning</th><th style="text-align:right;width:11%">Benchmark</th><th>Score</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Current ratio</strong><br><span style="font-size:9px;color:#aaa">Current assets ÷ current liabilities</span></td><td style="text-align:right;color:#27500A;font-weight:600">9.66x</td><td style="font-size:10px;color:#777">For every $1 owed short-term, you have $9.66 in short-term assets. Exceptional.</td><td style="text-align:right">&gt;1.5x</td><td><span class="bx bxg">Excellent</span></td></tr>
+        <tr><td><strong>Quick ratio</strong><br><span style="font-size:9px;color:#aaa">(Cash + A/R) ÷ current liabilities</span></td><td style="text-align:right;color:#27500A;font-weight:600">6.24x</td><td style="font-size:10px;color:#777">Even without the shareholder loan, liquid assets cover liabilities 6x over.</td><td style="text-align:right">&gt;1.0x</td><td><span class="bx bxg">Excellent</span></td></tr>
+        <tr><td><strong>Debt-to-equity</strong><br><span style="font-size:9px;color:#aaa">Total liabilities ÷ equity</span></td><td style="text-align:right;color:#27500A;font-weight:600">0.20x</td><td style="font-size:10px;color:#777">Very low. Business is equity-funded, not debt-funded. Lenders love this.</td><td style="text-align:right">&lt;1.0x</td><td><span class="bx bxg">Very low</span></td></tr>
+        <tr><td><strong>Debt-to-assets</strong><br><span style="font-size:9px;color:#aaa">Total liabilities ÷ assets</span></td><td style="text-align:right;color:#27500A;font-weight:600">16.4%</td><td style="font-size:10px;color:#777">Only 16.4 cents of every asset dollar is debt-funded. Strong position.</td><td style="text-align:right">&lt;50%</td><td><span class="bx bxg">Strong</span></td></tr>
+        <tr><td><strong>Return on equity</strong><br><span style="font-size:9px;color:#aaa">Net income ÷ equity</span></td><td style="text-align:right;color:#27500A;font-weight:600">101%</td><td style="font-size:10px;color:#777">Each dollar of owner equity generated $1.01 in net income. Outstanding.</td><td style="text-align:right">15–25%</td><td><span class="bx bxg">Excellent</span></td></tr>
+        <tr><td><strong>Return on assets</strong><br><span style="font-size:9px;color:#aaa">Net income ÷ assets</span></td><td style="text-align:right;color:#27500A;font-weight:600">84.4%</td><td style="font-size:10px;color:#777">Asset-light business model. Each asset dollar generates 84 cents in net income.</td><td style="text-align:right">5–10%</td><td><span class="bx bxg">Excellent</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Full balance sheet — Assets (Dec 31, 2025)</div>
+      <div class="bsr i"><span>Bank accounts</span><span></span></div>
+      <div class="bsr ii"><span>Chase Business Checking (5732)</span><span>$53,534</span></div>
+      <div class="bsr ii"><span>Beam Balance</span><span>$17</span></div>
+      <div class="bsr tot"><span>Total bank accounts</span><span>$53,551</span></div>
+      <div class="bsr i"><span>Accounts receivable (A/R)</span><span style="color:#633806">$100,247</span></div>
+      <div class="bsr i"><span>Other current assets</span><span></span></div>
+      <div class="bsr ii"><span>Employee advances</span><span>$1,153</span></div>
+      <div class="bsr ii"><span style="color:#633806">Loans to shareholders ⚠</span><span style="color:#633806">$82,565</span></div>
+      <div class="bsr tot"><span>Total current assets</span><span>$237,516</span></div>
+      <div class="bsr i"><span>Vehicles (net of depreciation)</span><span></span></div>
+      <div class="bsr ii"><span>Ford 2014 (net)</span><span>$9,545</span></div>
+      <div class="bsr ii"><span>Volkswagen 2022 (net)</span><span>$23,865</span></div>
+      <div class="bsr ii"><span>2017 Toyota Tacoma SR5</span><span>$23,000</span></div>
+      <div class="bsr tot"><span>Total fixed assets</span><span>$56,410</span></div>
+      <div class="bsr grd"><span>TOTAL ASSETS</span><span>$293,926</span></div>
+    </div>
+    <div class="card">
+      <div class="ct">Full balance sheet — Liabilities & Equity (Dec 31, 2025)</div>
+      <div class="bsr i"><span>Credit cards</span><span></span></div>
+      <div class="bsr ii"><span>Amex Card 1008</span><span>$5,131</span></div>
+      <div class="bsr ii"><span>J. Ramirez card (5850)</span><span>$19,076</span></div>
+      <div class="bsr ii"><span>J. Lopez Jr. (9791)</span><span>$119</span></div>
+      <div class="bsr ii"><span>S. Hamilton (2839)</span><span style="color:#27500A">($17)</span></div>
+      <div class="bsr ii"><span>Home Depot Account</span><span>$1</span></div>
+      <div class="bsr tot"><span>Total credit cards</span><span>$24,311</span></div>
+      <div class="bsr ii"><span>401k payable</span><span>$269</span></div>
+      <div class="bsr tot"><span>Total current liabilities</span><span>$24,580</span></div>
+      <div class="bsr ii"><span>Golden1 Credit Union — vehicle loan</span><span>$23,656</span></div>
+      <div class="bsr tot"><span>Total long-term liabilities</span><span>$23,656</span></div>
+      <div class="bsr tot"><span style="font-size:12px">TOTAL LIABILITIES</span><span>$48,237</span></div>
+      <div class="bsr i"><span>Equity</span><span></span></div>
+      <div class="bsr ii"><span>Capital stock</span><span>$1,060</span></div>
+      <div class="bsr ii"><span>PY adjustments</span><span>($5,091)</span></div>
+      <div class="bsr ii"><span>Shareholder contribution</span><span>$30,095</span></div>
+      <div class="bsr ii"><span style="color:#A32D2D">Shareholder distribution</span><span style="color:#A32D2D">($73,624)</span></div>
+      <div class="bsr ii"><span>Retained earnings</span><span>$45,164</span></div>
+      <div class="bsr ii"><span style="color:#27500A">Net income 2025</span><span style="color:#27500A">$248,085</span></div>
+      <div class="bsr tot"><span>TOTAL EQUITY</span><span>$245,690</span></div>
+      <div class="bsr grd"><span>TOTAL LIABILITIES + EQUITY</span><span>$293,926</span></div>
+    </div>
+  </div>`;
+
+  dc('bs-bar');
+  CH['bs-bar']=new Chart(document.getElementById('bs-bar'),{type:'bar',
+    data:{labels:['Current assets','Fixed assets','Total assets','Current liabilities','Long-term liabilities','Owner equity'],
+      datasets:[{data:[237516,56410,293926,24580,23656,245690],backgroundColor:['#85B7EB','#B5D4F4','#378ADD','#F09595','#FAC775','#9FE1CB'],borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:30}},y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  dc('bs-apie');
+  CH['bs-apie']=new Chart(document.getElementById('bs-apie'),{type:'doughnut',
+    data:{labels:['Cash $53.6k','A/R $100.2k','Shareholder loan $82.6k','Empl. advances $1.2k','Ford 2014 $9.5k','VW 2022 $23.9k','Toyota Tacoma $23k'],
+      datasets:[{data:[53551,100247,82565,1153,9545,23865,23000],backgroundColor:['#1D9E75','#378ADD','#EF9F27','#B4B2A9','#AFA9EC','#B5D4F4','#9FE1CB'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+fK(c.raw)}}}}
+  });
+}
+
+/* ══════ MONTHLY P&L ══════ */
+function renderMO(){
+  const el=document.getElementById('tab-monthly');
+  let trows='';
+  MO.forEach((m,i)=>{
+    const gpp=GP[i];const gm=REV[i]>0?(gpp/REV[i]*100).toFixed(1):0;const ni=NET[i];
+    trows+=`<tr><td><strong>${m}</strong></td><td style="text-align:right">${fK(REV[i])}</td><td style="text-align:right;color:#A32D2D">${fK(COGS[i])}</td><td style="text-align:right;color:${gpp>=0?'#27500A':'#A32D2D'}">${fK(gpp)}</td><td style="text-align:right">${gm}%</td><td style="text-align:right;color:#633806">${fK(EXP[i])}</td><td style="text-align:right;font-weight:600;color:${ni>=0?'#27500A':'#A32D2D'}">${fK(ni)}</td><td><span class="bx ${ni>=0?'bxg':'bxr'}">${ni>=0?'Profit':'Loss'}</span></td></tr>`;
+  });
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> How each month of 2025 performed. Green = profitable month. Red = loss month. Fixing the 6 red months is the single biggest opportunity for 2026.</div>
+  <div class="mg">
+    ${mk('Best month','Jan +$140k','g','Highest net income')}
+    ${mk('Worst month','Oct −$78k','r','Biggest loss')}
+    ${mk('Profitable months','6 of 12','','Jan Mar May Jun Sep Nov')}
+    ${mk('Total loss months','($313k)','r','Combined losses')}
+    ${mk('Avg monthly revenue','$383k','','Per month')}
+    ${mk('Avg monthly net','$20.7k','a','$248k ÷ 12')}
+  </div>
+  <div class="card">
+    <div class="ct">Monthly net income — green = profitable, red = loss month</div>
+    <div class="cd">Every red bar is a month where costs ran higher than billings. The 6 red bars combined lost $313k. If those months had simply broken even, annual net income would have been $561k — more than double what was achieved.</div>
+    ${chartDiv('mo-net',210)}
+  </div>
+  <div class="card">
+    <div class="ct">Revenue vs COGS vs net income — all 12 months side by side</div>
+    <div class="cd">Blue bars = what was billed. Red bars = direct job costs. Green line = net profit after overhead. When red is taller than blue, that month lost money.</div>
+    <div class="lgnd"><span><span class="ld" style="background:#B5D4F4"></span>Revenue</span><span><span class="ld" style="background:#F7C1C1"></span>COGS</span><span><span class="ld" style="background:#1D9E75"></span>Net income line</span></div>
+    ${chartDiv('mo-stack',240)}
+  </div>
+  <div class="card">
+    <div class="ct">Full monthly P&L table — every number from your 2025 books</div>
+    <div style="overflow-x:auto"><table style="min-width:620px"><thead><tr><th>Month</th><th style="text-align:right">Revenue</th><th style="text-align:right">COGS</th><th style="text-align:right">Gross profit</th><th style="text-align:right">GM%</th><th style="text-align:right">Overhead</th><th style="text-align:right">Net income</th><th>Result</th></tr></thead>
+    <tbody>${trows}</tbody>
+    <tfoot><tr style="background:#f5f5f3"><td><strong>Full year</strong></td><td style="text-align:right"><strong>$4,599,893</strong></td><td style="text-align:right;color:#A32D2D"><strong>$3,890,047</strong></td><td style="text-align:right;color:#27500A"><strong>$709,846</strong></td><td style="text-align:right"><strong>15.4%</strong></td><td style="text-align:right"><strong>$460,950</strong></td><td style="text-align:right;color:#27500A"><strong>$248,085</strong></td><td><span class="bx bxg">Profit</span></td></tr></tfoot></table></div>
+  </div>`;
+
+  dc('mo-net');
+  CH['mo-net']=new Chart(document.getElementById('mo-net'),{type:'bar',
+    data:{labels:MO,datasets:[{data:NET,borderRadius:5,backgroundColor:NET.map(v=>v>=0?'#9FE1CB':'#F09595')}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>MO[c.dataIndex]+': '+fK(c.raw)}}},
+      scales:{x:{ticks:{autoSkip:false,maxRotation:0,font:{size:10}},grid:{display:false}},
+        y:{ticks:{callback:v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v/1000))+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  dc('mo-stack');
+  CH['mo-stack']=new Chart(document.getElementById('mo-stack'),{type:'bar',
+    data:{labels:MO,datasets:[
+      {label:'Revenue',data:REV,backgroundColor:'#B5D4F4',borderRadius:3,order:2},
+      {label:'COGS',data:COGS,backgroundColor:'#F7C1C1',borderRadius:3,order:3},
+      {label:'Net income',data:NET,type:'line',borderColor:'#1D9E75',backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,pointBackgroundColor:NET.map(v=>v>=0?'#1D9E75':'#E24B4A'),tension:.35,order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fK(c.raw)}}},
+      scales:{x:{ticks:{autoSkip:false,maxRotation:0,font:{size:9}},grid:{display:false}},
+        y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+}
+
+/* ══════ PROJECTS ══════ */
+let filtP=null;
+function renderPJ(){
+  const el=document.getElementById('tab-projects');
+  const billed=[...PROJS].filter(p=>p.inc>0&&p.margin!==null).sort((a,b)=>b.margin-a.margin);
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> All 87 projects ranked by profit. Many "loss" projects have $0 income but real costs — these are sub-phases where work was done but not yet invoiced. They are billing opportunities, not permanent losses.</div>
+  <div class="mg">
+    ${mk('Total projects','87','','All 2025')}
+    ${mk('Profitable','51','g','58.6% — target 75%+')}
+    ${mk('Loss / unbilled','36','r','Review billing')}
+    ${mk('Total project profit','$1.49M','g','Job-costing basis')}
+    ${mk('Biggest win','$314k','g','153 N Mayflower')}
+    ${mk('Biggest loss','($79k)','r','469 Ladera Addition')}
+  </div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Top 10 most profitable projects</div>
+      <div class="cd">Study what these jobs had in common — client type, contract structure, scope control. Replicate them in 2026.</div>
+      ${chartDiv('pj-top',310)}
+    </div>
+    <div class="card">
+      <div class="ct">Top 10 loss / unbilled projects</div>
+      <div class="cd">Most of these are sub-phases with costs but no invoice. Each one is a collection or billing opportunity worth reviewing with your bookkeeper.</div>
+      ${chartDiv('pj-loss',310)}
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">All billed projects by profit margin — green = 30%+ (excellent), amber = 10–30% (OK), red = below 10%</div>
+    <div class="cd">Each bar is one project. Tall green bars are your best-run jobs. Hover over any bar to see the project name and margin percentage.</div>
+    ${chartDiv('pj-dist',220)}
+  </div>
+  <div class="card">
+    <div class="ct">Search all 87 projects</div>
+    <input class="psrch" id="psrch" type="text" placeholder="Type a project address or customer name...">
+    <div style="overflow-x:auto"><table style="min-width:500px"><thead><tr><th style="width:36%">Project</th><th style="width:22%">Customer</th><th style="text-align:right;width:13%">Income</th><th style="text-align:right;width:13%">Costs</th><th style="text-align:right;width:10%">Profit</th><th style="text-align:right">Margin</th></tr></thead><tbody id="p-tbody"></tbody></table></div>
+  </div>`;
+
+  const topW=[...PROJS].sort((a,b)=>b.profit-a.profit).slice(0,10);
+  const topL=[...PROJS].sort((a,b)=>a.profit-b.profit).slice(0,10);
+  dc('pj-top');
+  CH['pj-top']=new Chart(document.getElementById('pj-top'),{type:'bar',
+    data:{labels:topW.map(p=>p.p.length>24?p.p.slice(0,24)+'…':p.p),datasets:[{data:topW.map(p=>p.profit),backgroundColor:'#9FE1CB',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}},y:{ticks:{font:{size:9}},grid:{display:false}}}}
+  });
+  dc('pj-loss');
+  CH['pj-loss']=new Chart(document.getElementById('pj-loss'),{type:'bar',
+    data:{labels:topL.map(p=>p.p.length>24?p.p.slice(0,24)+'…':p.p),datasets:[{data:topL.map(p=>p.profit),backgroundColor:'#F09595',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{ticks:{callback:v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v/1000))+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}},y:{ticks:{font:{size:9}},grid:{display:false}}}}
+  });
+  dc('pj-dist');
+  CH['pj-dist']=new Chart(document.getElementById('pj-dist'),{type:'bar',
+    data:{labels:billed.map(p=>p.p.slice(0,8)),
+      datasets:[{data:billed.map(p=>Math.round(p.margin*100)),borderRadius:2,backgroundColor:billed.map(p=>p.margin>=.3?'#9FE1CB':p.margin>=.1?'#FAC775':'#F09595')}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:t=>billed[t[0].dataIndex].p,label:c=>c.raw+'% margin — '+billed[c.dataIndex].c}}},
+      scales:{x:{ticks:{autoSkip:true,maxRotation:45,font:{size:7}},grid:{display:false}},y:{ticks:{callback:v=>v+'%',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  buildPT(filtP||PROJS);
+  document.getElementById('psrch').oninput=function(){
+    const q=this.value.toLowerCase();
+    filtP=q?PROJS.filter(r=>r.p.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)):null;
+    buildPT(filtP||PROJS);
+  };
+}
+function buildPT(data){
+  const tb=document.getElementById('p-tbody');if(!tb)return;
+  tb.innerHTML='';
+  [...data].sort((a,b)=>b.profit-a.profit).forEach(r=>{
+    const mg=r.margin;
+    const badge=mg===null?'<span class="bx bxb">Unbilled</span>':mg>=.4?`<span class="bx bxg">${Math.round(mg*100)}%</span>`:mg>=.1?`<span class="bx bxa">${Math.round(mg*100)}%</span>`:`<span class="bx bxr">${Math.round(mg*100)}%</span>`;
+    tb.innerHTML+=`<tr><td title="${r.p}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${r.p}</td><td style="color:#777;max-width:120px;overflow:hidden;text-overflow:ellipsis" title="${r.c}">${r.c}</td><td style="text-align:right">${r.inc?fK(r.inc):'—'}</td><td style="text-align:right;color:#A32D2D">${r.cost?fK(r.cost):'—'}</td><td style="text-align:right;font-weight:600;color:${r.profit>=0?'#27500A':'#A32D2D'}">${fK(r.profit)}</td><td style="text-align:right">${badge}</td></tr>`;
+  });
+}
+
+/* ══════ CUSTOMERS ══════ */
+function renderCU(){
+  const el=document.getElementById('tab-customers');
+  const byR=[...CUSTS].sort((a,b)=>b.inc-a.inc);
+  const byP=[...CUSTS].sort((a,b)=>b.profit-a.profit);
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> Who generated the most revenue and profit. High revenue does not always mean high profit. Your VIP clients are at the top of the profit chart — protect those relationships above all others.</div>
+  <div class="mg">
+    ${mk('Total clients','64','','Unique in 2025')}
+    ${mk('Top client revenue','$655k','g','Chris Bigley & Cain')}
+    ${mk('Top client profit','$228k','g','Chris Bigley & Cain')}
+    ${mk('Clients over $100k','12','','High-value accounts')}
+    ${mk('Repeat clients','14','','Multi-project')}
+    ${mk('Avg revenue / client','$69.6k','','Among billed clients')}
+  </div>
+  <div class="card">
+    <div class="ct">Top 12 clients — revenue (blue) vs profit (green), side by side</div>
+    <div class="cd">A wide gap between blue and green = thin profit despite high revenue. Amelia Chapman had $400k revenue but only $28k profit. Won & Anna Ng had $246k revenue and $110k profit — a far better ratio. Study the difference.</div>
+    <div class="lgnd"><span><span class="ld" style="background:#B5D4F4"></span>Revenue</span><span><span class="ld" style="background:#9FE1CB"></span>Profit</span></div>
+    ${chartDiv('cu-comp',350)}
+  </div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Top clients by revenue</div>
+      <div class="cd">Who kept your crews busiest. Cross-reference with profit — busy does not always mean profitable.</div>
+      ${chartDiv('cu-rev',300)}
+    </div>
+    <div class="card">
+      <div class="ct">Top clients by profit — your VIP list</div>
+      <div class="cd">These clients actually made you money. Give them priority scheduling, best pricing, and your strongest relationship management.</div>
+      ${chartDiv('cu-prof',300)}
+    </div>
+  </div>`;
+
+  dc('cu-comp');
+  CH['cu-comp']=new Chart(document.getElementById('cu-comp'),{type:'bar',
+    data:{labels:byR.map(c=>c.c.length>21?c.c.slice(0,21)+'…':c.c),
+      datasets:[{label:'Revenue',data:byR.map(c=>c.inc),backgroundColor:'#B5D4F4',borderRadius:3},{label:'Profit',data:byR.map(c=>c.profit),backgroundColor:'#9FE1CB',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fK(c.raw)}}},
+      scales:{x:{ticks:{font:{size:8},maxRotation:35},grid:{display:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  dc('cu-rev');
+  CH['cu-rev']=new Chart(document.getElementById('cu-rev'),{type:'bar',
+    data:{labels:byR.map(c=>c.c.length>22?c.c.slice(0,22)+'…':c.c),datasets:[{data:byR.map(c=>c.inc),backgroundColor:'#85B7EB',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}},y:{ticks:{font:{size:9}},grid:{display:false}}}}
+  });
+  dc('cu-prof');
+  CH['cu-prof']=new Chart(document.getElementById('cu-prof'),{type:'bar',
+    data:{labels:byP.map(c=>c.c.length>22?c.c.slice(0,22)+'…':c.c),datasets:[{data:byP.map(c=>c.profit),backgroundColor:byP.map(c=>c.profit>=0?'#9FE1CB':'#F09595'),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}},y:{ticks:{font:{size:9}},grid:{display:false}}}}
+  });
+}
+
+/* ══════ EXPENSES ══════ */
+function renderEX(){
+  const el=document.getElementById('tab-costs');
+  const all=460950;
+  const pie=[{n:'Indirect payroll',v:244918},{n:'Rent & lease',v:55252},{n:'Consulting fees',v:50713},{n:"Workers' comp",v:31450},{n:'Accounting fees',v:11700},{n:'Software & apps',v:11204},{n:'Auto & travel',v:19530},{n:'Gas & fuel',v:8148},{n:'Communication',v:8374},{n:'Other',v:19661}];
+  const SELL=[{n:'Indirect payroll & wages',v:244918},{n:'Auto & travel',v:19530},{n:'Advertising & marketing',v:8927},{n:'Gas & fuel',v:8148},{n:'Bank charges',v:134}];
+  const GA=[{n:'Rent & lease',v:55252},{n:'Consulting fees',v:50713},{n:"Workers' comp",v:31450},{n:'Accounting fees',v:11700},{n:'Software & apps',v:11204},{n:'Communication',v:8374},{n:'Utilities',v:8001},{n:'Meals & entertainment',v:4529},{n:'Office supplies',v:3524},{n:'Interest on loans',v:1235},{n:'Insurance & bonds',v:542},{n:'Other',v:1594}];
+  let sr='',gr='';
+  SELL.forEach(s=>{sr+=`<tr><td>${s.n}</td><td style="text-align:right">${fK(s.v)}</td><td style="text-align:right">${(s.v/all*100).toFixed(1)}%</td></tr>`;});
+  sr+=`<tr><td><strong>Total selling</strong></td><td style="text-align:right"><strong>${fK(SELL.reduce((a,b)=>a+b.v,0))}</strong></td><td style="text-align:right"><strong>59.4%</strong></td></tr>`;
+  GA.forEach(s=>{gr+=`<tr><td>${s.n}</td><td style="text-align:right">${fK(s.v)}</td><td style="text-align:right">${(s.v/all*100).toFixed(1)}%</td></tr>`;});
+  gr+=`<tr><td><strong>Total G&A</strong></td><td style="text-align:right"><strong>${fK(GA.reduce((a,b)=>a+b.v,0))}</strong></td><td style="text-align:right"><strong>40.6%</strong></td></tr>`;
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> The $461k in overhead — every dollar you spend regardless of how many projects are active. Keeping this lean directly increases your net income without needing any new revenue.</div>
+  <div class="mg">
+    ${mk('Total annual overhead','$461k','r','10% of revenue')}
+    ${mk('Monthly average','$38.4k','r','Per month')}
+    ${mk('Indirect payroll','$245k','','53% of overhead')}
+    ${mk('Consulting fees','$51k','a','Review this item')}
+    ${mk('Rent & lease','$55k','','12% of overhead')}
+    ${mk('Break-even rev/mo','$249k','a','Just to cover all costs')}
+  </div>
+  <div class="r2">
+    <div class="card">
+      <div class="ct">Overhead breakdown — where the $461k goes</div>
+      <div class="cd">Payroll dominates. Consulting fees at $51k/yr ($4,250/mo) is the second-highest controllable expense after payroll. Worth reviewing what these services deliver.</div>
+      ${chartDiv('ex-pie',230)}
+    </div>
+    <div class="card">
+      <div class="ct">Top expense items ranked — largest to smallest</div>
+      <div class="cd">Blue = selling expenses (6000s). Green = G&A (7000s). The top 3 items alone — payroll, rent, consulting — account for 76% of all overhead.</div>
+      ${chartDiv('ex-bar',230)}
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">Full expense detail — every line from your 2025 QBO chart of accounts</div>
+    <div class="r2">
+      <table><thead><tr><th>Selling expenses (6000s)</th><th style="text-align:right">Annual</th><th style="text-align:right">% OH</th></tr></thead><tbody>${sr}</tbody></table>
+      <table><thead><tr><th>G&A expenses (7000s)</th><th style="text-align:right">Annual</th><th style="text-align:right">% OH</th></tr></thead><tbody>${gr}</tbody></table>
+    </div>
+  </div>`;
+
+  dc('ex-pie');
+  CH['ex-pie']=new Chart(document.getElementById('ex-pie'),{type:'doughnut',
+    data:{labels:pie.map(d=>d.n),datasets:[{data:pie.map(d=>d.v),backgroundColor:['#378ADD','#1D9E75','#EF9F27','#E24B4A','#7F77DD','#D85A30','#AFA9EC','#9FE1CB','#FAC775','#D3D1C7'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+fK(c.raw)+' ('+(c.raw/all*100).toFixed(1)+'%)'}}}}
+  });
+  const topBar=[...pie].sort((a,b)=>b.v-a.v).slice(0,10);
+  dc('ex-bar');
+  CH['ex-bar']=new Chart(document.getElementById('ex-bar'),{type:'bar',
+    data:{labels:topBar.map(d=>d.n.length>18?d.n.slice(0,18)+'…':d.n),datasets:[{data:topBar.map(d=>d.v),backgroundColor:topBar.map((_,i)=>i<5?'#B5D4F4':'#9FE1CB'),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fK(c.raw)}}},
+      scales:{x:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}},y:{ticks:{font:{size:9}},grid:{display:false}}}}
+  });
+}
+
+/* ══════ PM ══════ */
+function renderPM(){
+  const el=document.getElementById('tab-pm');
+  el.innerHTML=`
+  <div class="nb"><strong>What this shows:</strong> Whether hiring a Project Manager makes financial sense for Casa Bonita. Move the sliders to test any scenario. Key question: will the freed owner time generate more revenue than the PM costs?</div>
+  <div class="mg">
+    ${mk('2025 avg project','$52.9k','','Per project billed')}
+    ${mk('2025 net income','$248k','g','Actual result')}
+    ${mk('Current overhead','$461k','r','Annual')}
+    ${mk('Job-cost margin','33.4%','g','Per project report')}
+  </div>
+  <div class="card">
+    <div class="ct">Slide the numbers — does a PM pay off for Casa Bonita?</div>
+    <div class="cd">Adjust PM salary, avg project size, margin, hours freed per project, and total projects with a PM. The result and comparison chart update instantly.</div>
+    <div class="sl"><label>PM annual salary</label><input type="range" id="pm-sal" min="60000" max="130000" step="1000" value="85000"><span class="sv" id="pms-v">$85,000</span></div>
+    <div class="sl"><label>Avg project revenue</label><input type="range" id="pm-pv" min="30000" max="500000" step="5000" value="180000"><span class="sv" id="pmpv-v">$180,000</span></div>
+    <div class="sl"><label>Gross margin %</label><input type="range" id="pm-mg" min="5" max="50" step="1" value="20"><span class="sv" id="pmmg-v">20%</span></div>
+    <div class="sl"><label>Owner hours freed / project</label><input type="range" id="pm-hf" min="10" max="200" step="5" value="80"><span class="sv" id="pmhf-v">80 hrs</span></div>
+    <div class="sl"><label>Total projects / year with PM</label><input type="range" id="pm-pc" min="5" max="35" step="1" value="15"><span class="sv" id="pmpc-v">15</span></div>
+    <div class="rb"><div class="rt" id="pm-title">Calculating...</div><div class="mg" id="pm-met" style="margin-top:8px"></div><div style="font-size:12px;color:#666;margin-top:10px;line-height:1.8" id="pm-det"></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Without PM (2025 actual) vs with PM — projected comparison</div>
+    <div class="cd">Blue = 2025 actual with no PM. Green = projected with PM and more projects. The two right bars show the difference in gross profit and net income.</div>
+    <div class="lgnd"><span><span class="ld" style="background:#B5D4F4"></span>Without PM — 2025 actual</span><span><span class="ld" style="background:#9FE1CB"></span>With PM — projected</span></div>
+    ${chartDiv('pm-comp',250)}
+  </div>`;
+  attachPM();
+}
+function attachPM(){
+  ['pm-sal','pm-pv','pm-mg','pm-hf','pm-pc'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.oninput=calcPM;
+  });
+  calcPM();
+}
+function calcPM(){
+  const sal=+document.getElementById('pm-sal').value;
+  const pv=+document.getElementById('pm-pv').value;
+  const mg=+document.getElementById('pm-mg').value;
+  const hf=+document.getElementById('pm-hf').value;
+  const pc=+document.getElementById('pm-pc').value;
+  document.getElementById('pms-v').textContent=fK(sal);
+  document.getElementById('pmpv-v').textContent=fK(pv);
+  document.getElementById('pmmg-v').textContent=mg+'%';
+  document.getElementById('pmhf-v').textContent=hf+' hrs';
+  document.getElementById('pmpc-v').textContent=pc;
+  const gpPerProj=pv*(mg/100);
+  const projsNeeded=(sal/gpPerProj).toFixed(1);
+  const hrsFreed=hf*pc;
+  const valFreed=hrsFreed*150;
+  const pmRev=pc*pv;const pmGP=pmRev*(mg/100);const pmNet=pmGP-sal-461000;
+  const ok=parseFloat(projsNeeded)<=3.5;
+  document.getElementById('pm-title').textContent=(ok?'Yes — a PM likely pays off. ':'Consider carefully — ')+projsNeeded+' extra projects covers the PM salary.';
+  document.getElementById('pm-met').innerHTML=mk('PM monthly cost',fK(Math.round(sal/12)),'r','')+mk('Gross profit/project',fK(Math.round(gpPerProj)),'g',mg+'% margin')+mk('Break-even',projsNeeded+' projects','a','extra needed')+mk('Hrs freed/yr',hrsFreed.toLocaleString(),'g',hf+' × '+pc)+mk('Value of freed time',fK(valFreed),'g','at $150/hr')+mk('Net income w/ PM',fK(Math.max(0,pmNet)),pmNet>=250000?'g':'a',pc+' projects');
+  document.getElementById('pm-det').innerHTML=`<strong>How it works:</strong> A PM costs ${fK(sal)}/year. Each project earns ${fK(Math.round(gpPerProj))} gross profit at ${mg}% margin. You need <strong>${projsNeeded} extra projects</strong> per year to cover the PM salary.<br><br><strong>The upside:</strong> A PM frees ${hrsFreed.toLocaleString()} owner hours/year — worth ${fK(valFreed)} of your time at $150/hr. That time can go toward winning new work or running more projects simultaneously.<br><br>${ok?`<span style="color:#27500A"><strong>Verdict:</strong> At ${mg}% margin and ${fK(pv)} avg project, ${projsNeeded} extra projects is very achievable. The freed time value exceeds the PM cost. This hire likely makes sense.</span>`:`<span style="color:#A32D2D"><strong>Verdict:</strong> At current margins, ${projsNeeded} extra projects is a stretch. Confirm the pipeline is there before committing.</span>`}`;
+  dc('pm-comp');
+  CH['pm-comp']=new Chart(document.getElementById('pm-comp'),{type:'bar',
+    data:{labels:['Total revenue','Gross profit','PM cost','Net income'],
+      datasets:[{label:'Without PM',data:[4599893,709846,0,248084],backgroundColor:'#B5D4F4',borderRadius:4},{label:'With PM',data:[pmRev,pmGP,sal,Math.max(0,pmNet)],backgroundColor:'#9FE1CB',borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fK(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+}
+
+/* ══════ GOAL ══════ */
+function renderGoal(){
+  const el=document.getElementById('tab-goal');
+  el.innerHTML=`
+  <div class="ng"><strong>You nearly hit it in 2025 — $248,085 net income, just $1,915 short of $250,000.</strong> That is 99.2% of the goal. Use the sliders to find the exact path to $250k+ in 2026.</div>
+  <div class="mg">
+    ${mk('2025 actual net income','$248,085','g','$1,915 from goal')}
+    ${mk('Your target','$250,000','g','Owner income goal')}
+    ${mk('You hit','99.2%','g','So close!')}
+    ${mk('6 loss months cost','$313k','r','The #1 opportunity')}
+    ${mk('If loss months = $0','$561k','g','Potential net income')}
+    ${mk('Cash on hand 12/31','$53.6k','g','From balance sheet')}
+  </div>
+  <div class="card">
+    <div class="ct">The 6 losing months — fixing these is your fastest path to $250k+</div>
+    <div class="cd">The 6 red months lost a combined $313k in 2025. These losses came from months where job costs ran ahead of billings. Fix billing timing and job cost controls on those months — and net income more than doubles without any extra revenue.</div>
+    ${chartDiv('g-mo',200)}
+  </div>
+  <div class="card">
+    <div class="ct">Adjust the levers — model your exact path to $250k in 2026</div>
+    <div class="cd">Move the sliders to test different combinations. The progress bar and result box update instantly to show how close you are to $250k and what it would take to close any gap.</div>
+    <div class="sl"><label>Number of projects in 2026</label><input type="range" id="g-pc" min="5" max="30" step="1" value="12"><span class="sv" id="gpc-v">12</span></div>
+    <div class="sl"><label>Avg project revenue</label><input type="range" id="g-pv" min="50000" max="600000" step="5000" value="383000"><span class="sv" id="gpv-v">$383k</span></div>
+    <div class="sl"><label>Gross margin % (2025 was 15.4%)</label><input type="range" id="g-mg" min="5" max="50" step="1" value="16"><span class="sv" id="gmg-v">16%</span></div>
+    <div class="sl"><label>Annual fixed overhead</label><input type="range" id="g-fc" min="100000" max="700000" step="5000" value="461000"><span class="sv" id="gfc-v">$461k</span></div>
+    <div class="rb">
+      <div class="rt" id="g-title">Calculating...</div>
+      <div style="font-size:12px;color:#666;line-height:1.9;margin-bottom:10px" id="g-det"></div>
+      <div class="pbar"><div class="pfill" id="g-bar"></div></div>
+      <div style="font-size:11px;color:#aaa;margin-bottom:12px" id="g-pct"></div>
+      <div class="mg" id="g-met"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">Three clear paths to $250k in 2026 — based on real 2025 numbers</div>
+    <div class="cd">Every strategy below leads to $250k — but some are far easier than others. Fixing the billing issues on the 6 loss months is the lowest-effort, highest-reward action available.</div>
+    <table><thead><tr><th style="width:30%">Strategy</th><th style="text-align:right;width:16%">Revenue</th><th style="text-align:right;width:12%">Margin</th><th style="text-align:right;width:17%">Est. net income</th><th style="width:13%">Effort</th><th style="width:12%">Result</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Fix 6 loss months</strong><br><span style="font-size:9px;color:#aaa">Invoice all unbilled work on open projects</span></td><td style="text-align:right">$4.6M</td><td style="text-align:right">15.4%</td><td style="text-align:right;color:#27500A;font-weight:600">$500k+</td><td><span class="bx bxg">Low</span></td><td><span class="bx bxg">Best</span></td></tr>
+      <tr><td><strong>Raise margin to 18%</strong><br><span style="font-size:9px;color:#aaa">Higher builder fee, tighter sub costs</span></td><td style="text-align:right">$4.6M</td><td style="text-align:right">18%</td><td style="text-align:right;color:#27500A;font-weight:600">$366k</td><td><span class="bx bxa">Medium</span></td><td><span class="bx bxg">Great</span></td></tr>
+      <tr><td><strong>Cut overhead by $50k</strong><br><span style="font-size:9px;color:#aaa">Review consulting fees + payroll</span></td><td style="text-align:right">$4.6M</td><td style="text-align:right">15.4%</td><td style="text-align:right;color:#27500A;font-weight:600">$298k</td><td><span class="bx bxa">Medium</span></td><td><span class="bx bxg">Good</span></td></tr>
+      <tr><td><strong>Same pace as 2025</strong><br><span style="font-size:9px;color:#aaa">No changes from last year</span></td><td style="text-align:right">$4.6M</td><td style="text-align:right">15.4%</td><td style="text-align:right;color:#633806;font-weight:600">$248k</td><td><span class="bx bxb">None</span></td><td><span class="bx bxa">Almost</span></td></tr>
+    </tbody></table>
+  </div>`;
+  attachGoal();
+}
+function attachGoal(){
+  ['g-pc','g-pv','g-mg','g-fc'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.oninput=calcGoal;
+  });
+  dc('g-mo');
+  CH['g-mo']=new Chart(document.getElementById('g-mo'),{type:'bar',
+    data:{labels:MO,datasets:[{data:NET,borderRadius:5,backgroundColor:NET.map(v=>v>=0?'#9FE1CB':'#F09595')}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>MO[c.dataIndex]+': '+fK(c.raw)}}},
+      scales:{x:{ticks:{autoSkip:false,maxRotation:0,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v/1000))+'k',font:{size:9}},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+  calcGoal();
+}
+function calcGoal(){
+  const pc=+document.getElementById('g-pc').value;
+  const pv=+document.getElementById('g-pv').value;
+  const mg=+document.getElementById('g-mg').value;
+  const fc=+document.getElementById('g-fc').value;
+  document.getElementById('gpc-v').textContent=pc;
+  document.getElementById('gpv-v').textContent=fK(pv);
+  document.getElementById('gmg-v').textContent=mg+'%';
+  document.getElementById('gfc-v').textContent=fK(fc);
+  const totalRev=pc*pv;const grossProfit=totalRev*(mg/100);const netIncome=grossProfit-fc;
+  const gap=250000-netIncome;const pct=Math.min(100,Math.max(0,Math.round(netIncome/250000*100)));
+  const extraProj=gap>0?Math.ceil((gap/(mg/100))/pv):0;
+  document.getElementById('g-title').textContent=gap<=0?'Goal reached — net income exceeds $250,000!':'You are '+fK(gap)+' away from $250,000.';
+  document.getElementById('g-bar').style.width=pct+'%';
+  document.getElementById('g-bar').style.background=pct>=100?'#1D9E75':pct>=70?'#EF9F27':'#E24B4A';
+  document.getElementById('g-pct').textContent=pct+'% of the $250,000 goal';
+  document.getElementById('g-met').innerHTML=mk('Projected revenue',fK(totalRev),'',pc+' × '+fK(pv))+mk('Gross profit',fK(Math.round(grossProfit)),'g',mg+'% margin')+mk('Overhead deducted',fK(fc),'r','')+mk('Proj. net income',fK(Math.round(netIncome)),netIncome>=250000?'g':'a','')+mk('Gap to $250k',gap<=0?'$0 — Done!':fK(gap),gap<=0?'g':'a',gap>0?'+'+extraProj+' more projects':'Goal reached')+mk('Cash on hand 12/31',fK(53551),'g','Balance sheet');
+  document.getElementById('g-det').innerHTML=`<strong>Revenue</strong> (${pc} projects × ${fK(pv)}): <strong>${fK(totalRev)}</strong><br><strong>Gross profit</strong> at ${mg}%: <strong>${fK(Math.round(grossProfit))}</strong><br><strong>Minus overhead:</strong> <strong>(${fK(fc)})</strong><br><strong>Projected net income: <span style="font-size:15px;color:${netIncome>=250000?'#27500A':'#A32D2D'}">${fK(Math.round(netIncome))}</span></strong><br>${gap>0?`<br>To close the gap: add <strong>${extraProj} more project${extraProj!==1?'s':''}</strong>, or raise margin to <strong>${((250000+fc)/totalRev*100).toFixed(1)}%</strong>, or cut overhead by <strong>${fK(gap)}</strong>.`:'<br><span style="color:#27500A"><strong>You have hit the $250,000 goal with this scenario.</strong></span>'}`;
+}
+
+/* ══════ INIT ══════ */
+buildTabs();
+showTab('overview');
+</script>
